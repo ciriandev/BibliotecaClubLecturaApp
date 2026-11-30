@@ -1,80 +1,181 @@
 import 'package:flutter/material.dart';
-import 'package:bibliotecaclublecturaapp/models/usuario.dart';
-import 'package:bibliotecaclublecturaapp/services/usuarios_service.dart';
+
+import '../models/usuario.dart';
+import '../services/usuarios_service.dart';
+import '../widget/comunes.dart';
 
 class UsuariosScreen extends StatefulWidget {
+  const UsuariosScreen({super.key});
+
   @override
-  _UsuariosScreenState createState() => _UsuariosScreenState();
+  State<UsuariosScreen> createState() => _UsuariosScreenState();
 }
 
 class _UsuariosScreenState extends State<UsuariosScreen> {
-  late Future<List<Usuario>> futureUsuarios;
+  late Future<List<Usuario>> _futureUsuarios;
 
   @override
   void initState() {
     super.initState();
-    futureUsuarios = UsuarioService().fetchUsuarios();
+    _futureUsuarios = UsuarioService().fetchUsuarios();
   }
 
-  void _openAddUserDialog() {
-    showDialog(
+  void _refrescar() {
+    setState(() {
+      _futureUsuarios = UsuarioService().fetchUsuarios();
+    });
+  }
+
+  Future<void> _abrirAlta() async {
+    final agregado = await showDialog<bool>(
       context: context,
-      builder: (context) {
-        return AlertDialog(
-          title: Text('Añadir Usuario'),
-          content: AddUserForm(),
-        );
-      },
+      builder: (_) => const AlertDialog(
+        title: Text('Nuevo usuario'),
+        content: AddUserForm(),
+      ),
     );
+    if (agregado == true) {
+      _refrescar();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Usuario agregado')),
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text('Lista de Usuarios'),
-      ),
+      appBar: AppBar(title: const Text('Usuarios')),
       body: FutureBuilder<List<Usuario>>(
-        future: futureUsuarios,
+        future: _futureUsuarios,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
-            return Center(child: CircularProgressIndicator());
-          } else if (snapshot.hasError) {
-            return Center(child: Text('Error: ${snapshot.error}'));
-          } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
-            return Center(child: Text('No hay usuarios disponibles.'));
-          } else {
-            return ListView.builder(
-              itemCount: snapshot.data!.length,
-              itemBuilder: (context, index) {
-                var usuario = snapshot.data![index];
-                return ListTile(
-                  title: Text('${usuario.nombre} ${usuario.apellido}', style: TextStyle(fontWeight: FontWeight.bold)),
-                  subtitle: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Email: ${usuario.email}'),
-                      Text('Teléfono: ${usuario.telefono}'),
-                    ],
-                  ),
-                );
-              },
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (snapshot.hasError) {
+            return EstadoVista.error(onReintentar: _refrescar);
+          }
+          final usuarios = snapshot.data ?? [];
+          if (usuarios.isEmpty) {
+            return const EstadoVista(
+              icono: Icons.people_outline_rounded,
+              titulo: 'Aún no hay usuarios',
+              mensaje: 'Da de alta a los socios del club con «Añadir usuario».',
             );
           }
+          return RefreshIndicator(
+            onRefresh: () async => _refrescar(),
+            child: ListView.separated(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+              itemCount: usuarios.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 10),
+              itemBuilder: (_, i) => _UsuarioCard(usuario: usuarios[i]),
+            ),
+          );
         },
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _openAddUserDialog,
-        child: Icon(Icons.add),
-        tooltip: 'Añadir Usuario',
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: _abrirAlta,
+        icon: const Icon(Icons.person_add_alt_1_rounded),
+        label: const Text('Añadir usuario'),
       ),
     );
   }
 }
 
-class AddUserForm extends StatefulWidget {
+class _UsuarioCard extends StatelessWidget {
+  final Usuario usuario;
+
+  const _UsuarioCard({required this.usuario});
+
+  String get _iniciales {
+    String primera(String s) => s.isEmpty ? '' : s[0].toUpperCase();
+    return primera(usuario.nombre) + primera(usuario.apellido);
+  }
+
   @override
-  _AddUserFormState createState() => _AddUserFormState();
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    // Alterna colores de avatar para que la lista no sea monótona
+    final colores = [
+      (scheme.primaryContainer, scheme.onPrimaryContainer),
+      (scheme.secondaryContainer, scheme.onSecondaryContainer),
+      (scheme.tertiaryContainer, scheme.onTertiaryContainer),
+    ];
+    final (fondo, color) = colores[usuario.usuariosid % colores.length];
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Row(
+          children: [
+            CircleAvatar(
+              radius: 26,
+              backgroundColor: fondo,
+              child: Text(_iniciales,
+                  style: TextStyle(
+                      color: color,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 18)),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('${usuario.nombre} ${usuario.apellido}',
+                      style: text.titleMedium
+                          ?.copyWith(fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 4),
+                  _Contacto(icono: Icons.mail_outline_rounded, texto: usuario.email),
+                  const SizedBox(height: 2),
+                  _Contacto(icono: Icons.phone_outlined, texto: usuario.telefono),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Contacto extends StatelessWidget {
+  final IconData icono;
+  final String texto;
+
+  const _Contacto({required this.icono, required this.texto});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Row(
+      children: [
+        Icon(icono, size: 16, color: scheme.onSurfaceVariant),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text(
+            texto,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context)
+                .textTheme
+                .bodyMedium
+                ?.copyWith(color: scheme.onSurfaceVariant),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Formulario de alta de usuario. Cierra el diálogo con `true` si se guarda.
+class AddUserForm extends StatefulWidget {
+  const AddUserForm({super.key});
+
+  @override
+  State<AddUserForm> createState() => _AddUserFormState();
 }
 
 class _AddUserFormState extends State<AddUserForm> {
@@ -83,6 +184,7 @@ class _AddUserFormState extends State<AddUserForm> {
   final _apellidoController = TextEditingController();
   final _emailController = TextEditingController();
   final _telefonoController = TextEditingController();
+  bool _guardando = false;
 
   @override
   void dispose() {
@@ -93,86 +195,76 @@ class _AddUserFormState extends State<AddUserForm> {
     super.dispose();
   }
 
-  void _addUser() async {
-  if (_formKey.currentState!.validate()) {
-    Usuario newUsuario = Usuario(
-      usuariosid: 0, // Este valor no es relevante, ya que será generado por el backend
-      nombre: _nombreController.text,
-      apellido: _apellidoController.text,
-      email: _emailController.text,
-      telefono: _telefonoController.text,
+  Future<void> _guardar() async {
+    if (!_formKey.currentState!.validate()) return;
+
+    final nuevo = Usuario(
+      usuariosid: 0, // lo genera el backend
+      nombre: _nombreController.text.trim(),
+      apellido: _apellidoController.text.trim(),
+      email: _emailController.text.trim(),
+      telefono: _telefonoController.text.trim(),
     );
 
+    setState(() => _guardando = true);
     try {
-      await UsuarioService().addUsuario(newUsuario);
-      Navigator.of(context).pop(); // Cierra el diálogo
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Usuario añadido exitosamente')),
-      );
-      setState(() {
-        var futureUsuarios = UsuarioService().fetchUsuarios(); // Refresca la lista de usuarios
-      });
+      await UsuarioService().addUsuario(nuevo);
+      if (!mounted) return;
+      Navigator.of(context).pop(true);
     } catch (e) {
-      Navigator.of(context).pop(); // Cierra el diálogo
+      if (!mounted) return;
+      setState(() => _guardando = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error al añadir el usuario')),
+        const SnackBar(content: Text('No se pudo añadir el usuario.')),
       );
     }
   }
-}
+
+  static String? _obligatorio(String? v, String campo) =>
+      (v == null || v.trim().isEmpty) ? 'Indica $campo' : null;
 
   @override
   Widget build(BuildContext context) {
+    const separador = SizedBox(height: 12);
     return SingleChildScrollView(
       child: Form(
         key: _formKey,
         child: Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             TextFormField(
               controller: _nombreController,
-              decoration: InputDecoration(labelText: 'Nombre'),
-              validator: (value) {
-                if (value == null || value.isEmpty) {
-                  return 'Por favor, ingresa el nombre';
-                }
-                return null;
-              },
+              decoration: const InputDecoration(labelText: 'Nombre'),
+              validator: (v) => _obligatorio(v, 'el nombre'),
             ),
+            separador,
             TextFormField(
               controller: _apellidoController,
-              decoration: InputDecoration(labelText: 'Apellido'),
-              validator: (value) {
-                if (value == null || value.isEmpty) {
-                  return 'Por favor, ingresa el apellido';
-                }
-                return null;
-              },
+              decoration: const InputDecoration(labelText: 'Apellido'),
+              validator: (v) => _obligatorio(v, 'el apellido'),
             ),
+            separador,
             TextFormField(
               controller: _emailController,
-              decoration: InputDecoration(labelText: 'Email'),
-              validator: (value) {
-                if (value == null || value.isEmpty || !RegExp(r'^[^@]+@[^@]+\.[^@]+').hasMatch(value)) {
-                  return 'Por favor, ingresa un email válido';
-                }
-                return null;
-              },
+              decoration: const InputDecoration(labelText: 'Email'),
+              keyboardType: TextInputType.emailAddress,
+              validator: (v) =>
+                  (v == null || !RegExp(r'^[^@]+@[^@]+\.[^@]+').hasMatch(v))
+                      ? 'Indica un email válido'
+                      : null,
             ),
+            separador,
             TextFormField(
               controller: _telefonoController,
-              decoration: InputDecoration(labelText: 'Teléfono'),
-              validator: (value) {
-                if (value == null || value.isEmpty) {
-                  return 'Por favor, ingresa el teléfono';
-                }
-                return null;
-              },
+              decoration: const InputDecoration(labelText: 'Teléfono'),
+              keyboardType: TextInputType.phone,
+              validator: (v) => _obligatorio(v, 'el teléfono'),
             ),
-            SizedBox(height: 20),
-            ElevatedButton(
-              onPressed: _addUser,
-              child: Text('Añadir Usuario'),
+            const SizedBox(height: 20),
+            FilledButton(
+              onPressed: _guardando ? null : _guardar,
+              child: const Text('Añadir usuario'),
             ),
           ],
         ),
@@ -180,4 +272,3 @@ class _AddUserFormState extends State<AddUserForm> {
     );
   }
 }
-

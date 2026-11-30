@@ -1,5 +1,32 @@
 # BibliotecaClubLecturaApp
-Aplicación móvil para la gestión de la biblioteca del club de lectura.
+Aplicación móvil en Flutter (Material 3) para la gestión de la biblioteca del club de lectura.
+
+## Funcionalidades
+- **Libros**: catálogo con portadas de OpenLibrary, detalle, alta, edición y borrado.
+- **Usuarios**: listado de socios y alta de nuevos usuarios.
+- **Préstamos**: listado con estado (prestado / devuelto), fechas y filtros, y registro de nuevos préstamos eligiendo libro, usuario y fecha.
+- Estados de carga, vacío y error (con reintento) en todas las listas.
+
+## Capturas
+
+| Inicio | Libros | Detalle |
+|:---:|:---:|:---:|
+| <img src="docs/capturas/01_inicio.png" width="220"> | <img src="docs/capturas/02_libros.png" width="220"> | <img src="docs/capturas/03_detalle.png" width="220"> |
+
+| Préstamos | Usuarios |
+|:---:|:---:|
+| <img src="docs/capturas/04_prestamos.png" width="220"> | <img src="docs/capturas/05_usuarios.png" width="220"> |
+
+## Estructura
+```
+lib/
+├── config/     # URL de la API (--dart-define)
+├── models/     # Libro, Usuario, Prestamo
+├── services/   # Llamadas HTTP a la API
+├── screens/    # Pantallas
+├── theme/      # Tema Material 3 a partir de un color semilla
+└── widget/     # Formularios y componentes reutilizables
+```
 
 ## Backend
 La app consume la API REST [BibliotecaClubLectura](https://github.com/ciriandev/BibliotecaClubLectura) (.NET 9 + MySQL), que se puede levantar con `docker compose up`.

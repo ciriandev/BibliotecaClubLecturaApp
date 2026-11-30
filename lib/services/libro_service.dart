@@ -26,9 +26,7 @@ class LibroService {
       body: jsonEncode(libro.toJson()),
     );
 
-    if (response.statusCode == 201) {
-      print('Libro añadido con éxito.');
-    } else {
+    if (response.statusCode != 201) {
       throw Exception('Failed to add libro.');
     }
   }
