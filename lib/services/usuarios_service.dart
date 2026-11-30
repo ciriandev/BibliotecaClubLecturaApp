@@ -1,9 +1,10 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import '../config/api_config.dart';
 import '../models/usuario.dart';
 
 class UsuarioService {
-  final String baseUrl = 'http://192.168.1.40:5067/api'; // Asegúrate de usar tu URL correcta
+  final String baseUrl = ApiConfig.baseUrl;
 
   Future<List<Usuario>> fetchUsuarios() async {
     final response = await http.get(Uri.parse('$baseUrl/usuarios'));

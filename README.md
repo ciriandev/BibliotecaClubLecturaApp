@@ -1,6 +1,16 @@
 # BibliotecaClubLecturaApp
 Aplicación móvil para la gestión de la biblioteca del club de lectura.
 
+## Backend
+La app consume la API REST [BibliotecaClubLectura](https://github.com/ciriandev/BibliotecaClubLectura) (.NET 9 + MySQL), que se puede levantar con `docker compose up`.
+
+## Configurar la URL de la API
+Por defecto la app apunta a `http://10.0.2.2:5067/api`, que es el PC visto desde el emulador de Android. Para un móvil real u otro servidor:
+
+```bash
+flutter run --dart-define=API_URL=http://IP_DE_TU_PC:5067/api
+```
+
 ## Notas
 Tenemos una api gratuita que no gestionamos nosotros de la que obtenemos las fotos de las portadas.
 

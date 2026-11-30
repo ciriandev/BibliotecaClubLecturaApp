@@ -1,9 +1,10 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import '../config/api_config.dart';
 import '../models/libro.dart';
 
 class LibroService {
-  final String baseUrl = 'http://192.168.1.40:5067/api';
+  final String baseUrl = ApiConfig.baseUrl;
 
   Future<List<Libro>> fetchLibros() async {
     final response = await http.get(Uri.parse('$baseUrl/libros'));
