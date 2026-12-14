@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../models/disponibilidad.dart';
 import '../models/libro.dart';
 import '../services/libro_service.dart';
 import '../widget/add_libro_form.dart';
@@ -14,17 +15,17 @@ class LibrosScreen extends StatefulWidget {
 }
 
 class _LibrosScreenState extends State<LibrosScreen> {
-  late Future<List<Libro>> _futureLibros;
+  late Future<List<LibroConStock>> _futureLibros;
 
   @override
   void initState() {
     super.initState();
-    _futureLibros = LibroService().fetchLibros();
+    _futureLibros = LibroService().fetchLibrosConStock();
   }
 
   void _refrescar() {
     setState(() {
-      _futureLibros = LibroService().fetchLibros();
+      _futureLibros = LibroService().fetchLibrosConStock();
     });
   }
 
@@ -40,7 +41,7 @@ class _LibrosScreenState extends State<LibrosScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Libros')),
-      body: FutureBuilder<List<Libro>>(
+      body: FutureBuilder<List<LibroConStock>>(
         future: _futureLibros,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
@@ -64,12 +65,14 @@ class _LibrosScreenState extends State<LibrosScreen> {
               itemCount: libros.length,
               separatorBuilder: (_, __) => const SizedBox(height: 10),
               itemBuilder: (context, index) => _LibroCard(
-                libro: libros[index],
+                libro: libros[index].libro,
+                disponibilidad: libros[index].disponibilidad,
                 onTap: () async {
                   await Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (_) => LibroDetalleScreen(libro: libros[index]),
+                      builder: (_) =>
+                          LibroDetalleScreen(libro: libros[index].libro),
                     ),
                   );
                   _refrescar();
@@ -90,9 +93,14 @@ class _LibrosScreenState extends State<LibrosScreen> {
 
 class _LibroCard extends StatelessWidget {
   final Libro libro;
+  final Disponibilidad disponibilidad;
   final VoidCallback onTap;
 
-  const _LibroCard({required this.libro, required this.onTap});
+  const _LibroCard({
+    required this.libro,
+    required this.disponibilidad,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -130,7 +138,7 @@ class _LibroCard extends StatelessWidget {
                           ?.copyWith(color: scheme.onSurfaceVariant),
                     ),
                     const SizedBox(height: 8),
-                    _EjemplaresChip(cantidad: libro.cantidad),
+                    EjemplaresChip(disponibilidad: disponibilidad),
                   ],
                 ),
               ),
@@ -138,35 +146,6 @@ class _LibroCard extends StatelessWidget {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _EjemplaresChip extends StatelessWidget {
-  final int cantidad;
-
-  const _EjemplaresChip({required this.cantidad});
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final agotado = cantidad <= 0;
-    final fondo = agotado ? scheme.errorContainer : scheme.primaryContainer;
-    final color = agotado ? scheme.onErrorContainer : scheme.onPrimaryContainer;
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: fondo,
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Text(
-        agotado
-            ? 'Sin ejemplares'
-            : '$cantidad ${cantidad == 1 ? 'ejemplar' : 'ejemplares'}',
-        style: TextStyle(
-            color: color, fontSize: 12, fontWeight: FontWeight.w600),
       ),
     );
   }

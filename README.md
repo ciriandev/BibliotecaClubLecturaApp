@@ -2,9 +2,10 @@
 Aplicación móvil en Flutter (Material 3) para la gestión de la biblioteca del club de lectura.
 
 ## Funcionalidades
-- **Libros**: catálogo con portadas de OpenLibrary, detalle, alta, edición y borrado.
+- **Libros**: catálogo con portadas de OpenLibrary, detalle, alta, edición y borrado. Cada libro muestra sus ejemplares libres («2 de 3 disponibles», «Todos prestados»).
 - **Usuarios**: listado de socios y alta de nuevos usuarios.
-- **Préstamos**: listado con estado (prestado / devuelto), fechas y filtros, y registro de nuevos préstamos eligiendo libro, usuario y fecha.
+- **Préstamos**: listado con estado (prestado / devuelto), fechas y filtros, registro de nuevos préstamos eligiendo libro, usuario y fecha, y botón para marcarlos como devueltos.
+- **Control de stock**: solo se pueden prestar libros con ejemplares libres; si la API rechaza un préstamo (`409`), la app muestra su mensaje («No quedan ejemplares disponibles de …»).
 - Estados de carga, vacío y error (con reintento) en todas las listas.
 
 ## Capturas
@@ -21,12 +22,18 @@ Aplicación móvil en Flutter (Material 3) para la gestión de la biblioteca del
 ```
 lib/
 ├── config/     # URL de la API (--dart-define)
-├── models/     # Libro, Usuario, Prestamo
-├── services/   # Llamadas HTTP a la API
+├── models/     # Libro, Usuario, Prestamo, Disponibilidad
+├── services/   # Llamadas HTTP a la API y errores (ApiException)
 ├── screens/    # Pantallas
 ├── theme/      # Tema Material 3 a partir de un color semilla
 └── widget/     # Formularios y componentes reutilizables
 ```
+
+## Tests
+```bash
+flutter test
+```
+Los tests de `test/stock_test.dart` no necesitan la API: usan un `MockClient` del paquete `http` que responde como lo haría el servidor (incluido el `409` sin ejemplares).
 
 ## Backend
 La app consume la API REST [BibliotecaClubLectura](https://github.com/ciriandev/BibliotecaClubLectura) (.NET 9 + MySQL), que se puede levantar con `docker compose up`.

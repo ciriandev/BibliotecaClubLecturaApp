@@ -44,6 +44,23 @@ class _PrestamosScreenState extends State<PrestamosScreen> {
     }
   }
 
+  Future<void> _devolver(Prestamo prestamo) async {
+    final titulo = prestamo.libro?.titulo ?? 'el libro';
+    try {
+      await PrestamoService().devolverPrestamo(prestamo);
+      if (!mounted) return;
+      _refrescar();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+            content:
+                Text('«$titulo» devuelto: el ejemplar vuelve a estar libre')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      mostrarError(context, e, 'No se pudo devolver el préstamo.');
+    }
+  }
+
   List<Prestamo> _filtrar(List<Prestamo> prestamos) {
     final lista = switch (_filtro) {
       _Filtro.todos => [...prestamos],
@@ -109,7 +126,10 @@ class _PrestamosScreenState extends State<PrestamosScreen> {
                     ),
                   ),
                 for (final p in visibles) ...[
-                  _PrestamoCard(prestamo: p),
+                  _PrestamoCard(
+                    prestamo: p,
+                    onDevolver: () => _devolver(p),
+                  ),
                   const SizedBox(height: 10),
                 ],
               ],
@@ -196,8 +216,9 @@ class _ResumenDato extends StatelessWidget {
 
 class _PrestamoCard extends StatelessWidget {
   final Prestamo prestamo;
+  final VoidCallback onDevolver;
 
-  const _PrestamoCard({required this.prestamo});
+  const _PrestamoCard({required this.prestamo, required this.onDevolver});
 
   @override
   Widget build(BuildContext context) {
@@ -250,6 +271,15 @@ class _PrestamoCard extends StatelessWidget {
                         : 'Desde el ${formatearFecha(prestamo.fechaPrestamo)}',
                     color: scheme.onSurfaceVariant,
                   ),
+                  if (!prestamo.devuelto)
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton.icon(
+                        onPressed: onDevolver,
+                        icon: const Icon(Icons.assignment_return_outlined),
+                        label: const Text('Marcar como devuelto'),
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -277,10 +307,8 @@ class _Linea extends StatelessWidget {
         Expanded(
           child: Text(
             texto,
-            style: Theme.of(context)
-                .textTheme
-                .bodyMedium
-                ?.copyWith(color: color),
+            style:
+                Theme.of(context).textTheme.bodyMedium?.copyWith(color: color),
             overflow: TextOverflow.ellipsis,
           ),
         ),

@@ -17,7 +17,8 @@ class BibliotecaApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       // Sin barras de scroll de escritorio (en la versión web aparecían)
-      scrollBehavior: const MaterialScrollBehavior().copyWith(scrollbars: false),
+      scrollBehavior:
+          const MaterialScrollBehavior().copyWith(scrollbars: false),
       home: const HomeScreen(),
     );
   }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../models/disponibilidad.dart';
 import '../models/libro.dart';
 import '../services/libro_service.dart';
 import '../widget/comunes.dart';
@@ -16,13 +17,22 @@ class LibroDetalleScreen extends StatefulWidget {
 
 class _LibroDetalleScreenState extends State<LibroDetalleScreen> {
   late Libro _libro = widget.libro;
+  late Future<Disponibilidad> _disponibilidad = _cargarDisponibilidad();
+
+  Future<Disponibilidad> _cargarDisponibilidad() =>
+      LibroService().fetchDisponibilidad(_libro.librosId!);
 
   Future<void> _editar() async {
     final actualizado = await showDialog<Libro>(
       context: context,
       builder: (_) => EditarLibroModal(libro: _libro),
     );
-    if (actualizado != null) setState(() => _libro = actualizado);
+    if (actualizado != null) {
+      setState(() {
+        _libro = actualizado;
+        _disponibilidad = _cargarDisponibilidad();
+      });
+    }
   }
 
   Future<void> _eliminar() async {
@@ -52,9 +62,7 @@ class _LibroDetalleScreenState extends State<LibroDetalleScreen> {
       Navigator.of(context).pop();
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No se pudo eliminar el libro.')),
-      );
+      mostrarError(context, e, 'No se pudo eliminar el libro.');
     }
   }
 
@@ -139,10 +147,15 @@ class _LibroDetalleScreenState extends State<LibroDetalleScreen> {
                     ),
                     const SizedBox(width: 12),
                     Expanded(
-                      child: _DatoCard(
-                        icono: Icons.inventory_2_outlined,
-                        etiqueta: 'Ejemplares',
-                        valor: '${_libro.cantidad}',
+                      child: FutureBuilder<Disponibilidad>(
+                        future: _disponibilidad,
+                        builder: (context, snapshot) => _DatoCard(
+                          icono: Icons.inventory_2_outlined,
+                          etiqueta: 'Disponibles',
+                          valor: snapshot.hasData
+                              ? '${snapshot.data!.disponibles} de ${snapshot.data!.total}'
+                              : '${_libro.cantidad}',
+                        ),
                       ),
                     ),
                   ],
@@ -205,12 +218,11 @@ class _DatoCard extends StatelessWidget {
             Icon(icono, color: scheme.primary),
             const SizedBox(height: 10),
             Text(etiqueta,
-                style: text.labelMedium
-                    ?.copyWith(color: scheme.onSurfaceVariant)),
+                style:
+                    text.labelMedium?.copyWith(color: scheme.onSurfaceVariant)),
             const SizedBox(height: 2),
             Text(valor,
-                style:
-                    text.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+                style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
           ],
         ),
       ),

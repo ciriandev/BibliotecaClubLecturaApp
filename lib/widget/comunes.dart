@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../models/disponibilidad.dart';
+import '../services/api_exception.dart';
+
 /// Mensaje centrado con icono para estados vacíos o de error.
 class EstadoVista extends StatelessWidget {
   final IconData icono;
@@ -118,4 +121,46 @@ class PortadaLibro extends StatelessWidget {
 String formatearFecha(DateTime fecha) {
   String dos(int n) => n.toString().padLeft(2, '0');
   return '${dos(fecha.day)}/${dos(fecha.month)}/${fecha.year}';
+}
+
+/// Etiqueta con los ejemplares libres de un libro: «2 de 3 disponibles»,
+/// «Todos prestados» o «Sin ejemplares».
+class EjemplaresChip extends StatelessWidget {
+  final Disponibilidad disponibilidad;
+
+  const EjemplaresChip({super.key, required this.disponibilidad});
+
+  static String texto(Disponibilidad d) {
+    if (d.total <= 0) return 'Sin ejemplares';
+    if (d.agotado) return 'Todos prestados';
+    return '${d.disponibles} de ${d.total} '
+        '${d.disponibles == 1 ? 'disponible' : 'disponibles'}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final agotado = disponibilidad.agotado;
+    final fondo = agotado ? scheme.errorContainer : scheme.primaryContainer;
+    final color = agotado ? scheme.onErrorContainer : scheme.onPrimaryContainer;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: fondo,
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Text(
+        texto(disponibilidad),
+        style:
+            TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w600),
+      ),
+    );
+  }
+}
+
+/// Muestra el mensaje de un error de la API (o uno genérico) en un SnackBar.
+void mostrarError(BuildContext context, Object error, String porDefecto) {
+  final mensaje = error is ApiException ? error.mensaje : porDefecto;
+  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(mensaje)));
 }

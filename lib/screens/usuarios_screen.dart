@@ -116,9 +116,7 @@ class _UsuarioCard extends StatelessWidget {
               backgroundColor: fondo,
               child: Text(_iniciales,
                   style: TextStyle(
-                      color: color,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 18)),
+                      color: color, fontWeight: FontWeight.w700, fontSize: 18)),
             ),
             const SizedBox(width: 16),
             Expanded(
@@ -129,9 +127,11 @@ class _UsuarioCard extends StatelessWidget {
                       style: text.titleMedium
                           ?.copyWith(fontWeight: FontWeight.w700)),
                   const SizedBox(height: 4),
-                  _Contacto(icono: Icons.mail_outline_rounded, texto: usuario.email),
+                  _Contacto(
+                      icono: Icons.mail_outline_rounded, texto: usuario.email),
                   const SizedBox(height: 2),
-                  _Contacto(icono: Icons.phone_outlined, texto: usuario.telefono),
+                  _Contacto(
+                      icono: Icons.phone_outlined, texto: usuario.telefono),
                 ],
               ),
             ),

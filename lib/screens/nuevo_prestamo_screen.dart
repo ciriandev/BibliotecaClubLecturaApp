@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../models/libro.dart';
 import '../models/prestamo.dart';
 import '../models/usuario.dart';
 import '../services/libro_service.dart';
@@ -18,7 +17,7 @@ class NuevoPrestamoScreen extends StatefulWidget {
 
 class _NuevoPrestamoScreenState extends State<NuevoPrestamoScreen> {
   final _formKey = GlobalKey<FormState>();
-  late Future<(List<Libro>, List<Usuario>)> _datos;
+  late Future<(List<LibroConStock>, List<Usuario>)> _datos;
 
   int? _libroId;
   int? _usuarioId;
@@ -34,7 +33,7 @@ class _NuevoPrestamoScreenState extends State<NuevoPrestamoScreen> {
   void _cargar() {
     setState(() {
       _datos = (
-        LibroService().fetchLibros(),
+        LibroService().fetchLibrosConStock(),
         UsuarioService().fetchUsuarios(),
       ).wait;
     });
@@ -66,9 +65,8 @@ class _NuevoPrestamoScreenState extends State<NuevoPrestamoScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _guardando = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No se pudo registrar el préstamo.')),
-      );
+      // Si no quedan ejemplares, la API responde 409 con el motivo
+      mostrarError(context, e, 'No se pudo registrar el préstamo.');
     }
   }
 
@@ -76,7 +74,7 @@ class _NuevoPrestamoScreenState extends State<NuevoPrestamoScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Nuevo préstamo')),
-      body: FutureBuilder<(List<Libro>, List<Usuario>)>(
+      body: FutureBuilder<(List<LibroConStock>, List<Usuario>)>(
         future: _datos,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
@@ -100,14 +98,13 @@ class _NuevoPrestamoScreenState extends State<NuevoPrestamoScreen> {
                     prefixIcon: Icon(Icons.auto_stories_outlined),
                   ),
                   items: [
-                    for (final l in libros)
+                    for (final (:libro, :disponibilidad) in libros)
                       DropdownMenuItem(
-                        value: l.librosId,
-                        enabled: l.cantidad > 0,
+                        value: libro.librosId,
+                        enabled: !disponibilidad.agotado,
                         child: Text(
-                          l.cantidad > 0
-                              ? l.titulo
-                              : '${l.titulo} (sin ejemplares)',
+                          '${libro.titulo} · '
+                          '${EjemplaresChip.texto(disponibilidad).toLowerCase()}',
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
